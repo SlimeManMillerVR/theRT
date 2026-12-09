@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,7 +9,12 @@
 body{overflow:hidden;background:#17191b;font-family:Arial;touch-action:none}
 canvas{display:block;touch-action:none}
 #instructions{position:fixed;top:15px;left:50%;transform:translateX(-50%);background:#000a;color:white;padding:11px 18px;border-radius:7px;font-size:11px;pointer-events:none;white-space:nowrap}
-#crosshair{position:fixed;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:white;opacity:.7;pointer-events:none}
+#crosshair{position:fixed;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:white;opacity:.7;pointer-events:none;z-index:12}
+.overlay{position:fixed;z-index:30;left:50%;top:18%;transform:translate(-50%,-50%);padding:16px 24px;background:#080b0de8;border:1px solid #ffffff80;color:white;font-weight:900;letter-spacing:2px;text-align:center;font-size:clamp(15px,2.5vw,25px);opacity:0;pointer-events:none;transition:opacity .5s}
+.overlay.show{opacity:1}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:40;transition:opacity 1.2s}
+#fade.on{opacity:1}
+#actionHint{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);z-index:20;background:#000c;color:white;padding:10px 15px;border-radius:6px;font-size:13px;display:none;text-align:center;pointer-events:none}
 #controls{position:fixed;bottom:25px;left:25px;display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,58px);gap:7px;z-index:10;touch-action:none}
 .move{display:flex;align-items:center;justify-content:center;background:#0f1212bb;border:2px solid #ffffffa0;border-radius:12px;color:white;font-size:23px;user-select:none;touch-action:none}
 #forward{grid-column:2;grid-row:1}
@@ -24,6 +28,9 @@ canvas{display:block;touch-action:none}
 
 <div id="instructions">WASD TO MOVE · HOLD LEFT CLICK OR DRAG TO LOOK</div>
 <div id="crosshair"></div>
+<div id="announcement" class="overlay">TRAIN IS ARRIVING AT THE STATION</div>
+<div id="fade"></div>
+<div id="actionHint"></div>
 
 <div id="controls">
 <div class="move" id="forward">▲</div>
@@ -205,39 +212,27 @@ box(0,7.7,z,1.6,.12,.45,lamp);
 }
 
 // =====================================
-// RIGHT GLASS WALL
+// RIGHT SOLID WALL + TRACK-SIDE GLASS BARRIER
 // =====================================
 
-// Glass wall replacing the old solid wall
-const glassWall=new THREE.Mesh(
-new THREE.BoxGeometry(.5,10,90),
-new THREE.MeshPhysicalMaterial({
-color:0x9dbbc7,
-transparent:true,
-opacity:.35,
-roughness:.15,
-metalness:.25,
-side:THREE.DoubleSide
-})
-);
+// Solid wall on the right side of the station.
+box(16,5,4,.5,10,90,white,true);
 
-glassWall.position.set(16,5,4);
-glassWall.castShadow=true;
-glassWall.receiveShadow=true;
-scene.add(glassWall);
-
-// Invisible collision wall behind the glass
-// Prevents escaping through the right side
-obstacles.push({
-x:16,
-z:4,
-hx:.3,
-hz:45
+// Glass barrier in front of the railway tracks.
+// It prevents the player from stepping onto the tracks.
+const trackGlass=new THREE.MeshPhysicalMaterial({
+    color:0x9dbbc7,
+    transparent:true,
+    opacity:.32,
+    roughness:.15,
+    metalness:.25,
+    side:THREE.DoubleSide
 });
+box(-7.15,2.5,4,.22,5,90,trackGlass,true);
 
-// Additional metal frame on glass
+// Metal frames along the glass barrier.
 for(let z=-41;z<=49;z+=9){
-box(15.72,5,z,.15,10,.18,metal);
+    box(-7.15,2.5,z,.28,5,.18,metal);
 }
 
 // =====================================
@@ -385,10 +380,6 @@ scene.add(orangeLight);
 // ESCALATORS BEHIND SPAWN
 // =====================================
 
-// The escalators are behind the starting position.
-// They rise into a covered upper area.
-// Their upper destination is hidden.
-
 const escalatorMetal=mat(0x343a40,.35,.8);
 const escalatorStep=mat(0x666c70,.55,.7);
 const escalatorSide=mat(0x252b30,.35,.7);
@@ -401,10 +392,8 @@ metalness:.4,
 side:THREE.DoubleSide
 });
 
-// Escalator area floor
 box(0,.05,32,12,.3,22,dark,true);
 
-// Two escalator flights
 function createEscalator(centerX){
 
 const startZ=26;
@@ -416,11 +405,9 @@ const count=27;
 const stepDistance=(endZ-startZ)/count;
 const stepHeight=(endY-startY)/count;
 
-// Side walls
 box(centerX-1.35,2.9,34.5,.16,5.8,18,escalatorSide,true);
 box(centerX+1.35,2.9,34.5,.16,5.8,18,escalatorSide,true);
 
-// Steps
 for(let i=0;i<count;i++){
 
 const z=startZ+(i+.5)*stepDistance;
@@ -436,7 +423,6 @@ stepDistance*.92,
 escalatorStep
 );
 
-// Step grooves
 for(let g=-.8;g<=.8;g+=.2){
 box(
 centerX+g,
@@ -451,7 +437,6 @@ metal
 
 }
 
-// Inclined handrail supports
 function inclinedRail(x){
 
 const rail=box(x,3.4,34.5,.13,.18,18,metal);
@@ -465,21 +450,16 @@ glassRail.rotation.x=-Math.atan2(endY-startY,endZ-startZ);
 inclinedRail(centerX-1.28);
 inclinedRail(centerX+1.28);
 
-// Top hidden by a high wall
 box(centerX,4.3,43,2.8,8,1.2,escalatorSide,true);
 
 }
 
-// Two parallel escalators
 createEscalator(-2.1);
 createEscalator(2.1);
 
 // =====================================
 // ESCALATOR ENTRANCE
 // =====================================
-
-// A glass barrier makes the escalators visible
-// but inaccessible for now.
 
 const gateMaterial=new THREE.MeshPhysicalMaterial({
 color:0x9bb9c5,
@@ -491,12 +471,10 @@ metalness:.2
 
 box(0,1.4,25.3,9.8,2.8,.18,gateMaterial,true);
 
-// Metal frame around the glass barrier
 box(0,2.85,25.3,10,.15,.22,metal);
 box(-4.9,1.4,25.3,.18,2.9,.22,metal);
 box(4.9,1.4,25.3,.18,2.9,.22,metal);
 
-// Entrance warning sign
 box(0,2.55,25.12,2.5,.55,.12,metal);
 
 const signCanvas=document.createElement("canvas");
@@ -525,15 +503,11 @@ scene.add(sign);
 // ESCALATOR CEILING / UPPER STRUCTURE
 // =====================================
 
-// High ceiling blocks the view of the top
-box(0,7.4,37,12,.3,14,roofmat,true);
+box(0,7.4,37,12,.3,14,roofmat);
 
-// Side walls of the enclosed upper passage
 box(-6,4.5,37,.3,6,14,white,true);
 box(6,4.5,37,.3,6,14,white,true);
-
-// Tall wall hides the upper destination
-box(0,4.5,44,12,9,1,roofmat,true);
+box(0,4.5,44,12,9,1,roofmat);
 
 // =====================================
 // PLAYER AND COLLISION
@@ -558,12 +532,19 @@ function collides(x,z){
 
 const r=PLAYER_RADIUS;
 
-// Outer station limits
+if(gameMode==="city"){
+return x < -CITY_LIMIT || x > CITY_LIMIT || z < -CITY_LIMIT || z > CITY_LIMIT;
+}
+if(gameMode==="train")return true;
+if(gameMode==="oldStation"){
+return x < -19 || x > 19 || z < -44 || z > 20;
+}
+
 if(x < -34 || x > 15.25 || z < -41 || z > 45){
 return true;
 }
+if(gameMode==="oldStation" || gameMode==="city")return false;
 
-// Object collisions
 for(const o of obstacles){
 
 const closestX=Math.max(
@@ -590,14 +571,12 @@ return false;
 
 function movePlayer(dx,dz){
 
-// X movement
 const nextX=camera.position.x+dx;
 
 if(!collides(nextX,camera.position.z)){
 camera.position.x=nextX;
 }
 
-// Z movement
 const nextZ=camera.position.z+dz;
 
 if(!collides(camera.position.x,nextZ)){
@@ -709,6 +688,650 @@ lookActive=false;
 });
 
 // =====================================
+// TRAIN ARRIVAL, BOARDING AND DEPARTURE
+// =====================================
+
+const announcement=document.getElementById("announcement");
+const fade=document.getElementById("fade");
+const actionHint=document.getElementById("actionHint");
+
+let gameMode="station";
+let trainGroup=null;
+let trainDoor=null;
+let trainReady=false;
+let trainBoarded=false;
+let trainDepartAt=0;
+let trainDeparting=false;
+let trainMoveStart=0;
+let trainTransitionStarted=false;
+let oldStationBuilt=false;
+let stairsReady=false;
+let stairJumping=false;
+let jumpStart=0;
+let punchTime=0;
+let punchCooldown=0;
+let zombies=[];
+let zombieRespawnTimers=[];
+let cityStartTime=0;
+
+function showAnnouncement(text,duration=4500){
+announcement.textContent=text;
+announcement.classList.add("show");
+setTimeout(()=>announcement.classList.remove("show"),duration);
+}
+
+function makeTrain(){
+if(trainGroup)return;
+trainGroup=new THREE.Group();
+const bodyMat=mat(0x34434b,.45,.55);
+const roofMat=mat(0x20282d,.4,.55);
+const windowMat=new THREE.MeshPhysicalMaterial({
+color:0x8bb5c8,metalness:.25,roughness:.12,
+transparent:true,opacity:.65
+});
+const trainBase=new THREE.Mesh(new THREE.BoxGeometry(5.1,3.7,27),bodyMat);
+trainBase.position.y=2.15;
+trainBase.castShadow=true;
+trainBase.receiveShadow=true;
+trainGroup.add(trainBase);
+
+const roof=new THREE.Mesh(new THREE.BoxGeometry(5.25,.35,27.2),roofMat);
+roof.position.y=4.15;
+trainGroup.add(roof);
+
+for(let z=-11;z<=11;z+=4){
+const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.35,2.6),windowMat);
+win.position.set(2.57,2.8,z);
+trainGroup.add(win);
+const otherWin=win.clone();
+otherWin.position.x=-2.57;
+trainGroup.add(otherWin);
+const frame=new THREE.Mesh(new THREE.BoxGeometry(.12,1.55,2.8),metal);
+frame.position.set(2.62,2.8,z);
+trainGroup.add(frame);
+const frame2=frame.clone();
+frame2.position.x=-2.62;
+trainGroup.add(frame2);
+}
+
+const doorFrame=new THREE.Mesh(new THREE.BoxGeometry(.16,2.6,1.8),metal);
+doorFrame.position.set(2.62,1.8,0);
+trainGroup.add(doorFrame);
+
+const doorPanel=new THREE.Mesh(new THREE.BoxGeometry(.12,2.35,.72),mat(0x9aa4a8,.35,.55));
+doorPanel.position.set(2.72,1.8,-.43);
+trainGroup.add(doorPanel);
+const doorPanel2=doorPanel.clone();
+doorPanel2.position.z=.43;
+trainGroup.add(doorPanel2);
+
+const step=new THREE.Mesh(new THREE.BoxGeometry(1.1,.18,1.8),metal);
+step.position.set(3.0,.55,0);
+trainGroup.add(step);
+
+for(const z of [-13.55,13.55]){
+const end=new THREE.Mesh(new THREE.BoxGeometry(5.1,3.7,.25),roofMat);
+end.position.set(0,2.15,z);
+trainGroup.add(end);
+}
+for(const x of [-1.7,1.7]){
+const light=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),lamp);
+light.position.set(x,1.25,-13.7);
+trainGroup.add(light);
+}
+
+trainGroup.position.set(-9,0,0);
+scene.add(trainGroup);
+trainDoor=doorFrame;
+trainDoor.userData.isTrainDoor=true;
+trainDoor.userData.trainGroup=trainGroup;
+trainReady=true;
+}
+
+function playerNearTrain(){
+if(!trainGroup || trainBoarded)return false;
+const p=camera.position;
+const dx=p.x-(-6.2);
+const dz=p.z;
+return Math.hypot(dx,dz)<4.8;
+}
+
+function boardTrain(){
+if(!trainReady || trainBoarded || !playerNearTrain())return;
+trainBoarded=true;
+gameMode="train";
+actionHint.style.display="none";
+showAnnouncement("YOU BOARDED THE TRAIN",2500);
+camera.position.set(-9,1.7,0);
+yaw=0;
+pitch=0;
+trainDepartAt=performance.now()+10000;
+trainDeparting=false;
+}
+
+function beginTrainDeparture(){
+if(trainDeparting)return;
+trainDeparting=true;
+trainMoveStart=performance.now();
+trainTransitionStarted=false;
+showAnnouncement("THE TRAIN IS DEPARTING",3000);
+}
+
+function finishTrainJourney(){
+if(trainTransitionStarted)return;
+trainTransitionStarted=true;
+fade.classList.add("on");
+setTimeout(()=>{
+if(trainGroup)scene.remove(trainGroup);
+trainGroup=null;
+trainDoor=null;
+buildOldStation();
+gameMode="oldStation";
+camera.position.set(0,1.7,12);
+yaw=0;
+pitch=0;
+fade.classList.remove("on");
+showAnnouncement("ARRIVED AT THE OLD STATION",4000);
+},1300);
+}
+
+// =====================================
+// OLD STATION AND CONSTRUCTION STAIRS
+// =====================================
+
+let oldStationGroup=null;
+let constructionSign=null;
+let stairTop=new THREE.Vector3(0,6.2,-25);
+
+function buildOldStation(){
+if(oldStationBuilt)return;
+oldStationBuilt=true;
+
+for(const obj of [...scene.children]){
+if(obj.isMesh || obj.isGroup)obj.visible=false;
+}
+
+oldStationGroup=new THREE.Group();
+scene.add(oldStationGroup);
+
+const oldFloor=mat(0x4b4b48);
+const oldWall=mat(0x393b3a);
+const oldMetal=mat(0x242a2d,.5,.65);
+const oldGlass=new THREE.MeshStandardMaterial({color:0x29383c,roughness:.35,metalness:.45});
+const snowMat=mat(0xe4edf2,.95);
+const stairMat=mat(0x555b5e,.8,.25);
+
+function oldBox(x,y,z,sx,sy,sz,m){
+const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);
+mesh.position.set(x,y,z);
+mesh.castShadow=true;
+mesh.receiveShadow=true;
+oldStationGroup.add(mesh);
+return mesh;
+}
+
+oldBox(0,-.35,0,80,.7,100,oldFloor);
+oldBox(0,6,-35,45,12,1,oldWall);
+oldBox(-20,4,-12,1,8,48,oldWall);
+oldBox(20,4,-12,1,8,48,oldWall);
+oldBox(0,10,-12,42,.5,48,oldMetal);
+
+for(let x=-16;x<=16;x+=8){
+oldBox(x,4,-34.35,5,4,.12,oldGlass);
+oldBox(x,4,-28,.35,8,.35,oldMetal);
+}
+for(let z=-28;z<=12;z+=10){
+oldBox(-18,4,z,.35,8,.35,oldMetal);
+oldBox(18,4,z,.35,8,.35,oldMetal);
+}
+
+const steps=24;
+for(let i=0;i<steps;i++){
+const t=i/(steps-1);
+const z=-8-t*18;
+const y=.25+t*5.8;
+oldBox(0,y,z,7,.35,1.05,stairMat);
+oldBox(-3.65,y+.05,z,.18,.65,1.05,oldMetal);
+oldBox(3.65,y+.05,z,.18,.65,1.05,oldMetal);
+}
+oldBox(0,6,-27,10,.45,7,oldFloor);
+
+const barrierMat=new THREE.MeshStandardMaterial({color:0xd4a52f,roughness:.7});
+const barrier=oldBox(0,1.25,-7.2,7.8,1.8,.35,barrierMat);
+constructionSign=oldBox(0,2.35,-7.0,4.4,.75,.18,oldMetal);
+
+const signCanvas=document.createElement("canvas");
+signCanvas.width=800;signCanvas.height=180;
+const c=signCanvas.getContext("2d");
+c.fillStyle="#171b1d";c.fillRect(0,0,800,180);
+c.fillStyle="#ffcc38";c.font="bold 62px Arial";c.textAlign="center";
+c.fillText("UNDER CONSTRUCTION",400,112);
+const signTexture=new THREE.CanvasTexture(signCanvas);
+const signFace=new THREE.Mesh(
+new THREE.PlaneGeometry(4.2,.68),
+new THREE.MeshBasicMaterial({map:signTexture})
+);
+signFace.position.set(0,2.35,-6.89);
+oldStationGroup.add(signFace);
+
+oldStationGroup.userData.barrier=barrier;
+oldStationGroup.userData.signFace=signFace;
+stairsReady=true;
+}
+
+function jumpOverConstruction(){
+if(gameMode!=="oldStation" || stairJumping)return;
+const near=Math.hypot(camera.position.x,camera.position.z+7.2)<6.5;
+if(!near)return;
+stairJumping=true;
+jumpStart=performance.now();
+showAnnouncement("JUMP!",1000);
+}
+
+function finishStairJump(){
+stairJumping=false;
+if(oldStationGroup){
+oldStationGroup.visible=false;
+}
+buildSnowCity();
+gameMode="city";
+camera.position.set(0,7.9,-31);
+yaw=0;
+pitch=0;
+cityStartTime=performance.now();
+showAnnouncement("THE FROZEN CITY",3500);
+}
+
+// =====================================
+// SNOWY CITY AND ZOMBIES
+// =====================================
+
+let cityGroup=null;
+let cityBuilt=false;
+let punchArm=null;
+let zombieMaterial;
+const CITY_LIMIT=175;
+
+function buildSnowCity(){
+if(cityBuilt)return;
+cityBuilt=true;
+cityGroup=new THREE.Group();
+scene.add(cityGroup);
+
+const cityBaseY=6.2;
+const snow=mat(0xe5edf2,.98,0);
+const snowDark=mat(0xb8c8d2,.95,0);
+const buildingMats=[
+mat(0x424b55),mat(0x59636b),mat(0x343d46),mat(0x6a7378)
+];
+const frozenWindow=new THREE.MeshStandardMaterial({
+color:0x263c49,metalness:.35,roughness:.22,
+emissive:0x15232b,emissiveIntensity:.3
+});
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(360,360),snow);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=cityBaseY-.05;
+ground.receiveShadow=true;
+cityGroup.add(ground);
+
+for(let i=-3;i<=3;i++){
+const road=new THREE.Mesh(
+new THREE.BoxGeometry(10,.04,360),
+snowDark
+);
+road.position.set(i*45,cityBaseY+.01,0);
+cityGroup.add(road);
+}
+for(let i=-3;i<=3;i++){
+const road=new THREE.Mesh(
+new THREE.BoxGeometry(360,.04,10),
+snowDark
+);
+road.position.set(0,cityBaseY+.015,i*45);
+cityGroup.add(road);
+}
+
+for(let gx=-3;gx<=3;gx++){
+for(let gz=-3;gz<=3;gz++){
+if(gx===0 && gz===0)continue;
+const x=gx*45+(gx%2===0?9:-9);
+const z=gz*45+(gz%2===0?9:-9);
+const w=12+(Math.abs(gx*7+gz*3)%8);
+const d=12+(Math.abs(gx*5-gz*4)%8);
+const h=9+(Math.abs(gx*11+gz*9)%17);
+const b=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+buildingMats[Math.abs(gx+gz*2)%buildingMats.length]
+);
+b.position.set(x,cityBaseY+h/2,z);
+b.castShadow=true;b.receiveShadow=true;
+cityGroup.add(b);
+
+const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.5,.45,d+.5),snow);
+roof.position.set(x,cityBaseY+h+.15,z);
+cityGroup.add(roof);
+
+for(let wy=3;wy<h-1;wy+=3.2){
+for(let wx=-w/2+2;wx<w/2-1;wx+=3.2){
+const win=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,1.15),frozenWindow);
+win.position.set(x+wx,cityBaseY+wy,z+d/2+.07);
+cityGroup.add(win);
+}
+}
+}
+}
+
+const trunkMat=mat(0x4b382b);
+const pineMat=mat(0x263d3a);
+for(let i=0;i<75;i++){
+const x=(Math.sin(i*91.7)*.5+.5)*300-150;
+const z=(Math.cos(i*47.3)*.5+.5)*300-150;
+if(Math.abs(x)<15 && Math.abs(z)<20)continue;
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.2,7),trunkMat);
+trunk.position.set(x,cityBaseY+1.1,z);
+cityGroup.add(trunk);
+for(let j=0;j<3;j++){
+const cone=new THREE.Mesh(new THREE.ConeGeometry(1.5-j*.25,3.1,7),pineMat);
+cone.position.set(x,cityBaseY+2.4+j*1.25,z);
+cone.castShadow=true;
+cityGroup.add(cone);
+}
+}
+
+const fenceMat=mat(0x64747d,.55,.55);
+for(const edge of [-CITY_LIMIT,CITY_LIMIT]){
+const fenceX=new THREE.Mesh(new THREE.BoxGeometry(.25,3,360),fenceMat);
+fenceX.position.set(edge,cityBaseY+1.5,0);cityGroup.add(fenceX);
+const fenceZ=new THREE.Mesh(new THREE.BoxGeometry(360,3,.25),fenceMat);
+fenceZ.position.set(0,cityBaseY+1.5,edge);cityGroup.add(fenceZ);
+}
+
+const cityLight=new THREE.HemisphereLight(0xd9edff,0x56616b,1.5);
+cityGroup.add(cityLight);
+const moon=new THREE.DirectionalLight(0xc6ddff,1.35);
+moon.position.set(-30,50,20);
+cityGroup.add(moon);
+
+const flakes=new THREE.BufferGeometry();
+const flakePositions=[];
+for(let i=0;i<650;i++){
+flakePositions.push(
+(Math.random()-.5)*220,
+Math.random()*35+cityBaseY+2,
+(Math.random()-.5)*220
+);
+}
+flakes.setAttribute("position",new THREE.Float32BufferAttribute(flakePositions,3));
+const snowPoints=new THREE.Points(
+flakes,
+new THREE.PointsMaterial({color:0xffffff,size:.13,transparent:true,opacity:.8})
+);
+cityGroup.add(snowPoints);
+cityGroup.userData.snowPoints=snowPoints;
+
+const armMat=mat(0x59646a,.75,0);
+punchArm=new THREE.Group();
+const sleeve=new THREE.Mesh(new THREE.BoxGeometry(.22,.62,.25),armMat);
+sleeve.position.set(.48,-.42,-.62);
+punchArm.add(sleeve);
+const fist=new THREE.Mesh(new THREE.BoxGeometry(.28,.25,.28),mat(0x77838a));
+fist.position.set(.48,-.76,-.68);
+punchArm.add(fist);
+camera.add(punchArm);
+scene.add(camera);
+
+zombieMaterial=mat(0x536b4e,.9,0);
+for(let i=0;i<4;i++)spawnZombie(i);
+}
+
+function createZombieModel(){
+const group=new THREE.Group();
+const skin=mat(0x657b58,.9,0);
+const darkCloth=mat(0x303b39,.95,0);
+const eye= new THREE.MeshBasicMaterial({color:0xc9e6a0});
+function part(w,h,d,m,x,y,z){
+const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+mesh.position.set(x,y,z);
+mesh.castShadow=true;
+mesh.receiveShadow=true;
+group.add(mesh);
+return mesh;
+}
+part(.72,1.05,.42,darkCloth,0,1.25,0);
+part(.62,.62,.58,skin,0,2.1,0);
+part(.13,.1,.06,eye,-.16,2.18,-.3);
+part(.13,.1,.06,eye,.16,2.18,-.3);
+const leftArm=part(.2,.85,.22,skin,-.52,1.35,0);
+const rightArm=part(.2,.85,.22,skin,.52,1.35,0);
+const leftLeg=part(.25,.8,.28,darkCloth,-.2,.4,0);
+const rightLeg=part(.25,.8,.28,darkCloth,.2,.4,0);
+group.userData.limbs={leftArm,rightArm,leftLeg,rightLeg};
+return group;
+}
+
+function spawnZombie(index){
+const angle=Math.random()*Math.PI*2;
+const distance=12+Math.random()*25;
+const zombie=createZombieModel();
+zombie.position.set(
+camera.position.x+Math.cos(angle)*distance,
+6.2,
+camera.position.z+Math.sin(angle)*distance
+);
+zombie.position.x=Math.max(-CITY_LIMIT+8,Math.min(CITY_LIMIT-8,zombie.position.x));
+zombie.position.z=Math.max(-CITY_LIMIT+8,Math.min(CITY_LIMIT-8,zombie.position.z));
+zombie.userData={index,hits:0,dead:false,removeAt:0,respawnAt:0,phase:Math.random()*6};
+cityGroup.add(zombie);
+zombies[index]=zombie;
+}
+
+function nearestZombie(){
+let best=null,bestDistance=2.9;
+for(const z of zombies){
+if(!z || z.userData.dead)continue;
+const d=Math.hypot(z.position.x-camera.position.x,z.position.z-camera.position.z);
+if(d<bestDistance){best=z;bestDistance=d;}
+}
+return best;
+}
+
+function attackZombie(){
+if(gameMode!=="city" || punchCooldown>0)return;
+punchCooldown=.48;
+punchTime=.34;
+const target=nearestZombie();
+if(!target)return;
+target.userData.hits++;
+const required=target.userData.requiredHits || (target.userData.requiredHits=2+Math.floor(Math.random()*2));
+if(target.userData.hits>=required){
+target.userData.dead=true;
+target.rotation.z=Math.PI/2;
+target.position.y=6.48;
+target.userData.removeAt=performance.now()+5000;
+target.userData.respawnAt=performance.now()+20000;
+showAnnouncement("ZOMBIE DEFEATED",1000);
+}
+}
+
+function updateZombies(delta,now){
+if(!cityGroup)return;
+for(let i=0;i<zombies.length;i++){
+const z=zombies[i];
+if(!z)continue;
+const data=z.userData;
+if(data.dead){
+if(now>=data.removeAt && z.visible){
+z.visible=false;
+}
+if(now>=data.respawnAt){
+cityGroup.remove(z);
+spawnZombie(i);
+}
+continue;
+}
+
+const dx=camera.position.x-z.position.x;
+const dz=camera.position.z-z.position.z;
+const distance=Math.hypot(dx,dz);
+if(distance<28 && distance>1.7){
+const speed=distance<8?1.0:1.45;
+z.position.x+=(dx/distance)*speed*delta;
+z.position.z+=(dz/distance)*speed*delta;
+}
+if(distance>0.1){
+z.rotation.y=Math.atan2(dx,dz);
+}
+const limbs=data.limbs;
+const swing=Math.sin(now*.006+data.phase)*.32;
+limbs.leftArm.rotation.x=swing;
+limbs.rightArm.rotation.x=-swing;
+limbs.leftLeg.rotation.x=-swing*.7;
+limbs.rightLeg.rotation.x=swing*.7;
+}
+}
+
+function updatePunch(delta){
+punchCooldown=Math.max(0,punchCooldown-delta);
+punchTime=Math.max(0,punchTime-delta);
+if(!punchArm)return;
+const amount=punchTime>0?Math.sin((.34-punchTime)/.34*Math.PI):0;
+punchArm.position.set(0,0,-amount*.32);
+punchArm.rotation.x=-amount*.7;
+}
+
+// =====================================
+// INTERACTION INPUT
+// =====================================
+
+const interactionRay=new THREE.Raycaster();
+const pointerNdc=new THREE.Vector2();
+
+function tryInteraction(clientX,clientY){
+pointerNdc.x=(clientX/innerWidth)*2-1;
+pointerNdc.y=-(clientY/innerHeight)*2+1;
+interactionRay.setFromCamera(pointerNdc,camera);
+
+if(gameMode==="station" && trainReady && trainDoor && !trainBoarded){
+const hits=interactionRay.intersectObject(trainDoor,true);
+if(hits.length && playerNearTrain()){
+boardTrain();
+return true;
+}
+}
+
+if(gameMode==="oldStation" && constructionSign){
+const near=Math.hypot(camera.position.x,camera.position.z+7.2)<7;
+const hits=interactionRay.intersectObject(constructionSign,true);
+if((hits.length || near) && near){
+jumpOverConstruction();
+return true;
+}
+}
+return false;
+}
+
+renderer.domElement.addEventListener("contextmenu",e=>{
+e.preventDefault();
+if(gameMode==="station"){
+boardTrain();
+}else if(gameMode==="city"){
+attackZombie();
+}
+});
+
+renderer.domElement.addEventListener("pointerdown",e=>{
+if(tryInteraction(e.clientX,e.clientY)){
+e.preventDefault();
+return;
+}
+if(gameMode==="city" && e.button===0 && nearestZombie()){
+attackZombie();
+e.preventDefault();
+return;
+}
+},true);
+
+// On mobile, tapping the actual train door is handled by tryInteraction().
+
+// =====================================
+// TIMED EVENTS
+// =====================================
+
+setTimeout(()=>{
+if(gameMode==="station"){
+showAnnouncement("TRAIN IS ARRIVING AT THE STATION",5000);
+makeTrain();
+}
+},10000);
+
+// =====================================
+// GAMEPLAY UPDATE
+// =====================================
+
+function updateSpecialGameplay(delta,now){
+if(gameMode==="train" && !trainDeparting && now>=trainDepartAt){
+beginTrainDeparture();
+}
+if(gameMode==="train" && trainDeparting){
+const travelTime=(now-trainMoveStart)/1000;
+const trainSpeed=8;
+if(trainGroup){
+trainGroup.position.z-=trainSpeed*delta;
+camera.position.z-=trainSpeed*delta;
+}
+if(travelTime>=8){
+finishTrainJourney();
+}
+}
+
+if(gameMode==="station" && trainReady && !trainBoarded){
+if(playerNearTrain()){
+actionHint.textContent="RIGHT CLICK OR TAP THE TRAIN DOOR TO ENTER";
+actionHint.style.display="block";
+}else{
+actionHint.style.display="none";
+}
+}
+
+if(gameMode==="oldStation" && stairsReady){
+const near=Math.hypot(camera.position.x,camera.position.z+7.2)<7;
+if(near){
+actionHint.textContent="TAP / CLICK THE UNDER CONSTRUCTION SIGN TO JUMP";
+actionHint.style.display="block";
+}else{
+actionHint.style.display="none";
+}
+}
+
+if(stairJumping){
+const t=(now-jumpStart)/1050;
+const jump=Math.sin(Math.min(1,t)*Math.PI);
+camera.position.y=1.7+jump*2.8;
+if(t>=1){
+finishStairJump();
+}
+}
+
+if(gameMode==="city"){
+updateZombies(delta,now);
+if(cityGroup && cityGroup.userData.snowPoints){
+const positions=cityGroup.userData.snowPoints.geometry.attributes.position;
+for(let i=0;i<positions.count;i++){
+let y=positions.getY(i)-delta*2.3;
+if(y<6.2)y=43;
+positions.setY(i,y);
+}
+positions.needsUpdate=true;
+}
+camera.position.x=Math.max(-CITY_LIMIT+2,Math.min(CITY_LIMIT-2,camera.position.x));
+camera.position.z=Math.max(-CITY_LIMIT+2,Math.min(CITY_LIMIT-2,camera.position.z));
+}
+
+updatePunch(delta);
+}
+
+// =====================================
 // GAME LOOP
 // =====================================
 
@@ -731,16 +1354,14 @@ if(keys.d||keys.arrowright||movement.right)sideways++;
 
 const length=Math.hypot(forward,sideways);
 
-if(length>0){
+if(length>0 && gameMode!=="train" && !stairJumping){
 
 forward/=length;
 sideways/=length;
 
-// Horizontal camera direction
 const directionX=-Math.sin(yaw);
 const directionZ=-Math.cos(yaw);
 
-// Camera right direction
 const rightX=Math.cos(yaw);
 const rightZ=-Math.sin(yaw);
 
@@ -758,7 +1379,11 @@ movePlayer(dx,dz);
 
 }
 
+if(gameMode!=="city" && !stairJumping && gameMode!=="train"){
 camera.position.y=1.7;
+}
+
+updateSpecialGameplay(delta,performance.now());
 
 camera.rotation.order="YXZ";
 camera.rotation.set(pitch,yaw,0);
