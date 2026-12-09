@@ -87,10 +87,9 @@ canvas {
 #backward { grid-column: 2; grid-row: 2; }
 #right { grid-column: 3; grid-row: 2; }
 
-@media (max-width: 600px) {
+@media(max-width:600px) {
     #instructions {
         font-size: 9px;
-        top: 12px;
     }
 
     #controls {
@@ -106,7 +105,7 @@ canvas {
 <body>
 
 <div id="instructions">
-    WASD TO MOVE · HOLD LEFT CLICK OR DRAG TO LOOK
+WASD TO MOVE · HOLD LEFT CLICK OR DRAG TO LOOK
 </div>
 
 <div id="crosshair"></div>
@@ -129,11 +128,11 @@ canvas {
 const scene = new THREE.Scene();
 
 scene.background = new THREE.Color(0x82909b);
-scene.fog = new THREE.Fog(0x82909b, 45, 150);
+scene.fog = new THREE.Fog(0x82909b,45,150);
 
 const camera = new THREE.PerspectiveCamera(
     75,
-    window.innerWidth / window.innerHeight,
+    window.innerWidth/window.innerHeight,
     0.1,
     250
 );
@@ -182,13 +181,11 @@ scene.add(sun);
 // =====================================
 
 function material(color,roughness=0.85,metalness=0) {
-
     return new THREE.MeshStandardMaterial({
         color,
         roughness,
         metalness
     });
-
 }
 
 const concrete = material(0x777a79);
@@ -201,11 +198,11 @@ const yellow = material(0xe0b32c);
 const wood = material(0x654a32);
 const gravel = material(0x55575a);
 
+const obstacles = [];
+
 // =====================================
 // OBJECT CREATION
 // =====================================
-
-const obstacles = [];
 
 function box(x,y,z,sx,sy,sz,mat,collidable=false) {
 
@@ -222,15 +219,13 @@ function box(x,y,z,sx,sy,sz,mat,collidable=false) {
 
     if(collidable) {
         obstacles.push({
-            x,
-            z,
+            x,z,
             hx:sx/2,
             hz:sz/2
         });
     }
 
     return mesh;
-
 }
 
 function cylinder(x,y,z,r,h,mat,collidable=false) {
@@ -248,15 +243,13 @@ function cylinder(x,y,z,r,h,mat,collidable=false) {
 
     if(collidable) {
         obstacles.push({
-            x,
-            z,
+            x,z,
             hx:r,
             hz:r
         });
     }
 
     return mesh;
-
 }
 
 // =====================================
@@ -272,24 +265,18 @@ box(0,-0.3,0,200,0.6,200,concrete);
 box(0,0.05,4,14,0.3,90,concreteDark);
 box(0,0.22,4,14,0.1,90,concrete);
 
-// Platform edge
 box(-7,0.28,4,0.15,0.1,90,metal);
 box(7,0.28,4,0.15,0.1,90,metal);
 
-// Yellow safety line
 box(0,0.3,-2.4,13.7,0.04,0.24,yellow);
 
 // Tactile paving
 const tactile = material(0xc0a45b);
 
 for(let z=-38;z<45;z+=2) {
-
     for(let x=-5.8;x<=5.8;x+=0.45) {
-
         cylinder(x,0.3,z,0.045,0.035,tactile);
-
     }
-
 }
 
 // Platform tile lines
@@ -298,31 +285,27 @@ for(let z=-40;z<50;z+=4) {
 }
 
 // =====================================
-// REALISTIC RAILWAY TRACKS
+// RAILWAY TRACKS
 // =====================================
 
-// Gravel beds
 for(let track=0;track<2;track++) {
 
     const center = track===0 ? -9 : -16;
 
     box(center,-0.12,0,4.2,0.22,105,gravel);
 
-    // Wooden/concrete sleepers
     for(let z=-50;z<52;z+=1.35) {
 
         box(center,-0.05,z,3.2,0.18,0.42,wood);
 
-        // Small sleeper details
         box(center-1.25,0.05,z,0.15,0.04,0.48,metal);
         box(center+1.25,0.05,z,0.15,0.04,0.48,metal);
 
     }
 
-    // Steel rails
     for(let side of [-1,1]) {
 
-        const rail = box(
+        box(
             center+side*0.75,
             0.12,
             0,
@@ -332,7 +315,6 @@ for(let track=0;track<2;track++) {
             metal
         );
 
-        // Rail top
         box(
             center+side*0.75,
             0.25,
@@ -345,11 +327,8 @@ for(let track=0;track<2;track++) {
 
     }
 
-    // Track side stones
     for(let z=-48;z<50;z+=2) {
-
         for(let side of [-1,1]) {
-
             box(
                 center+side*2.05,
                 -0.04,
@@ -359,36 +338,27 @@ for(let track=0;track<2;track++) {
                 0.8,
                 gravel
             );
-
         }
-
     }
-
 }
 
 // =====================================
-// STATION ROOF
+// ROOF
 // =====================================
 
 box(0,8,4,16,0.5,90,roofMaterial);
 
-// Roof beams
 for(let z=-38;z<=42;z+=10) {
-
     box(0,7.65,z,15.8,0.3,0.35,metal);
-
 }
 
-// Roof supports
 for(let z=-38;z<=42;z+=10) {
-
     box(-7.3,4,z,0.35,8,0.35,metal,true);
     box(7.3,4,z,0.35,8,0.35,metal,true);
-
 }
 
 // =====================================
-// ROOF LIGHTS
+// LIGHTS
 // =====================================
 
 const lampMat = new THREE.MeshStandardMaterial({
@@ -398,26 +368,18 @@ const lampMat = new THREE.MeshStandardMaterial({
 });
 
 for(let z=-35;z<=35;z+=10) {
-
     box(0,7.7,z,1.6,0.12,0.45,lampMat);
-
 }
 
 // =====================================
-// STATION WALLS
+// WALLS
 // =====================================
 
-// Right wall
 box(16,5,4,0.5,10,90,white,true);
-
-// Back wall
 box(0,4,-43,60,8,1,white,true);
 
-// Back wall windows
 for(let x=-24;x<=24;x+=8) {
-
     box(x,4.1,-42.45,5,4,0.08,glass);
-
 }
 
 // =====================================
@@ -430,11 +392,8 @@ function createBench(x,z) {
     box(x,1.5,z+0.35,2.5,1,0.15,wood,true);
 
     for(let side of [-0.9,0.9]) {
-
         box(x+side,0.45,z,0.12,0.9,0.12,metal,true);
-
     }
-
 }
 
 createBench(2.5,15);
@@ -442,61 +401,50 @@ createBench(2.5,27);
 createBench(2.5,-15);
 
 // =====================================
-// LIGHT POLES
+// POLES
 // =====================================
 
 for(let z=-35;z<=35;z+=15) {
-
     cylinder(6,3.5,z,0.09,7,metal,true);
-
     box(6,7,z,0.8,0.12,0.3,lampMat);
-
 }
 
 // =====================================
-// ELECTRONIC BILLBOARDS
+// BILLBOARDS
 // =====================================
 
 function createBillboard(x,z,title,subtitle,colors) {
 
     const group = new THREE.Group();
 
-    // Canvas for electronic display
     const canvas = document.createElement("canvas");
-
     canvas.width = 1024;
     canvas.height = 512;
 
     const ctx = canvas.getContext("2d");
 
-    // Background
     const gradient = ctx.createLinearGradient(0,0,1024,512);
-
     gradient.addColorStop(0,colors[0]);
     gradient.addColorStop(1,colors[1]);
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0,0,1024,512);
 
-    // Decorative lines
     ctx.fillStyle = "rgba(255,255,255,0.08)";
 
     for(let i=0;i<1024;i+=35) {
         ctx.fillRect(i,0,4,512);
     }
 
-    // Border
     ctx.strokeStyle = colors[2];
     ctx.lineWidth = 15;
     ctx.strokeRect(15,15,994,482);
 
-    // Header
     ctx.fillStyle = "rgba(255,255,255,0.75)";
     ctx.font = "bold 32px Arial";
     ctx.textAlign = "center";
     ctx.fillText("STATION ADVERTISEMENT",512,80);
 
-    // Main title
     ctx.shadowColor = colors[2];
     ctx.shadowBlur = 22;
 
@@ -506,12 +454,10 @@ function createBillboard(x,z,title,subtitle,colors) {
 
     ctx.shadowBlur = 0;
 
-    // Subtitle
     ctx.fillStyle = colors[2];
     ctx.font = "bold 32px Arial";
     ctx.fillText(subtitle,512,355);
 
-    // Bottom line
     ctx.fillStyle = "rgba(255,255,255,.7)";
     ctx.font = "24px Arial";
     ctx.fillText("WELCOME TO THE STATION",512,450);
@@ -524,16 +470,14 @@ function createBillboard(x,z,title,subtitle,colors) {
         side:THREE.DoubleSide
     });
 
-    // Display casing
     const casing = new THREE.Mesh(
         new THREE.BoxGeometry(5.4,2.9,0.25),
         metal
     );
 
-    casing.position.y = 3.4;
+    casing.position.y=3.4;
     group.add(casing);
 
-    // Display screen
     const screen = new THREE.Mesh(
         new THREE.PlaneGeometry(5.1,2.6),
         screenMat
@@ -542,41 +486,34 @@ function createBillboard(x,z,title,subtitle,colors) {
     screen.position.set(0,3.4,0.14);
     group.add(screen);
 
-    // Stand
     const stand = new THREE.Mesh(
         new THREE.BoxGeometry(0.22,2.1,0.25),
         metal
     );
 
-    stand.position.y = 1;
+    stand.position.y=1;
     group.add(stand);
 
-    // Base
     const base = new THREE.Mesh(
         new THREE.BoxGeometry(1.4,0.18,0.8),
         metal
     );
 
-    base.position.y = 0.12;
+    base.position.y=0.12;
     group.add(base);
 
     group.position.set(x,0,z);
-
     scene.add(group);
 
-    // Collision
     obstacles.push({
-        x:x,
-        z:z,
+        x,z,
         hx:0.9,
         hz:0.55
     });
 
     return group;
-
 }
 
-// Food advertisement
 createBillboard(
     5.6,
     -8,
@@ -585,7 +522,6 @@ createBillboard(
     ["#712a15","#e77a23","#ffd27a"]
 );
 
-// Energy drink advertisement
 createBillboard(
     5.6,
     8,
@@ -593,10 +529,6 @@ createBillboard(
     "ENERGY  •  POWER  •  SPEED",
     ["#071c42","#073b8a","#38e8ff"]
 );
-
-// =====================================
-// ELECTRONIC SIGN LIGHTS
-// =====================================
 
 const blueLight = new THREE.PointLight(0x2299ff,2,10);
 blueLight.position.set(5,3.5,8);
@@ -607,8 +539,11 @@ orangeLight.position.set(5,3.5,-8);
 scene.add(orangeLight);
 
 // =====================================
-// MOVEMENT
+// PLAYER
 // =====================================
+
+const PLAYER_RADIUS = 0.38;
+const SPEED = 5;
 
 const keys = {};
 
@@ -622,56 +557,117 @@ const movement = {
 let yaw = 0;
 let pitch = 0;
 
-const PLAYER_RADIUS = 0.38;
-const SPEED = 5;
+// =====================================
+// COLLISION
+// =====================================
 
-// Keyboard
+function collides(x,z) {
+
+    const r = PLAYER_RADIUS;
+
+    // World boundary
+    if(
+        x < -34 ||
+        x > 14.8 ||
+        z < -41 ||
+        z > 45
+    ) return true;
+
+    for(const obstacle of obstacles) {
+
+        const closestX = Math.max(
+            obstacle.x-obstacle.hx-r,
+            Math.min(x,obstacle.x+obstacle.hx+r)
+        );
+
+        const closestZ = Math.max(
+            obstacle.z-obstacle.hz-r,
+            Math.min(z,obstacle.z+obstacle.hz+r)
+        );
+
+        if(
+            Math.abs(x-obstacle.x) < obstacle.hx+r &&
+            Math.abs(z-obstacle.z) < obstacle.hz+r
+        ) {
+
+            return true;
+
+        }
+    }
+
+    return false;
+}
+
+// Separate axis collision
+function movePlayer(dx,dz) {
+
+    const nextX = camera.position.x+dx;
+
+    if(!collides(nextX,camera.position.z)) {
+        camera.position.x=nextX;
+    }
+
+    const nextZ = camera.position.z+dz;
+
+    if(!collides(camera.position.x,nextZ)) {
+        camera.position.z=nextZ;
+    }
+}
+
+// =====================================
+// KEYBOARD
+// =====================================
+
 window.addEventListener("keydown",e => {
 
-    keys[e.key.toLowerCase()] = true;
+    keys[e.key.toLowerCase()]=true;
+
+    if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+    }
 
 });
 
 window.addEventListener("keyup",e => {
-
-    keys[e.key.toLowerCase()] = false;
-
+    keys[e.key.toLowerCase()]=false;
 });
 
 window.addEventListener("blur",() => {
 
-    Object.keys(keys).forEach(k => keys[k]=false);
+    Object.keys(keys).forEach(k=>keys[k]=false);
 
-    Object.keys(movement).forEach(k => movement[k]=false);
+    Object.keys(movement).forEach(k=>movement[k]=false);
 
-    lookActive = false;
+    lookActive=false;
 
 });
 
-// Mobile movement buttons
+// =====================================
+// MOBILE BUTTONS
+// =====================================
+
 function setupButton(id,direction) {
 
-    const button = document.getElementById(id);
+    const button=document.getElementById(id);
 
-    button.addEventListener("pointerdown",e => {
+    button.addEventListener("pointerdown",e=> {
 
         e.preventDefault();
         e.stopPropagation();
 
-        movement[direction] = true;
+        movement[direction]=true;
 
         button.setPointerCapture(e.pointerId);
 
     });
 
     function stop() {
-        movement[direction] = false;
+        movement[direction]=false;
     }
 
     button.addEventListener("pointerup",stop);
     button.addEventListener("pointercancel",stop);
     button.addEventListener("lostpointercapture",stop);
-
 }
 
 setupButton("forward","forward");
@@ -680,100 +676,47 @@ setupButton("left","left");
 setupButton("right","right");
 
 // =====================================
-// COLLISION DETECTION
-// =====================================
-
-function collides(x,z) {
-
-    // World boundaries
-    if(x < -35 || x > 14.8 || z < -41 || z > 45) {
-        return true;
-    }
-
-    for(const obstacle of obstacles) {
-
-        const closestX = Math.max(
-            obstacle.x-obstacle.hx,
-            Math.min(x,obstacle.x+obstacle.hx)
-        );
-
-        const closestZ = Math.max(
-            obstacle.z-obstacle.hz,
-            Math.min(z,obstacle.z+obstacle.hz)
-        );
-
-        const dx = x-closestX;
-        const dz = z-closestZ;
-
-        if(dx*dx+dz*dz < PLAYER_RADIUS*PLAYER_RADIUS) {
-            return true;
-        }
-
-    }
-
-    return false;
-
-}
-
-// Separate axis collision gives smoother sliding
-function movePlayer(dx,dz) {
-
-    const nextX = camera.position.x+dx;
-
-    if(!collides(nextX,camera.position.z)) {
-        camera.position.x = nextX;
-    }
-
-    const nextZ = camera.position.z+dz;
-
-    if(!collides(camera.position.x,nextZ)) {
-        camera.position.z = nextZ;
-    }
-
-}
-
-// =====================================
 // CAMERA LOOK
 // =====================================
 
-let lookActive = false;
-let lastX = 0;
-let lastY = 0;
+let lookActive=false;
+let lastX=0;
+let lastY=0;
 
-renderer.domElement.addEventListener("pointerdown",e => {
+renderer.domElement.addEventListener("pointerdown",e=> {
 
     if(e.pointerType==="mouse" && e.button!==0) return;
 
-    lookActive = true;
+    lookActive=true;
 
-    lastX = e.clientX;
-    lastY = e.clientY;
+    lastX=e.clientX;
+    lastY=e.clientY;
 
     renderer.domElement.setPointerCapture(e.pointerId);
 
 });
 
-renderer.domElement.addEventListener("pointermove",e => {
+renderer.domElement.addEventListener("pointermove",e=> {
 
     if(!lookActive) return;
 
-    const dx = e.clientX-lastX;
-    const dy = e.clientY-lastY;
+    const dx=e.clientX-lastX;
+    const dy=e.clientY-lastY;
 
-    const sensitivity = e.pointerType==="touch" ? 0.006 : 0.004;
+    const sensitivity=e.pointerType==="touch" ? 0.006 : 0.004;
 
-    yaw -= dx*sensitivity;
-    pitch -= dy*sensitivity;
+    yaw-=dx*sensitivity;
+    pitch-=dy*sensitivity;
 
-    pitch = Math.max(-1.4,Math.min(1.4,pitch));
+    pitch=Math.max(-1.4,Math.min(1.4,pitch));
 
-    lastX = e.clientX;
-    lastY = e.clientY;
+    lastX=e.clientX;
+    lastY=e.clientY;
 
 });
 
 function stopLook() {
-    lookActive = false;
+    lookActive=false;
 }
 
 renderer.domElement.addEventListener("pointerup",stopLook);
@@ -784,51 +727,58 @@ renderer.domElement.addEventListener("lostpointercapture",stopLook);
 // GAME LOOP
 // =====================================
 
-const clock = new THREE.Clock();
+const clock=new THREE.Clock();
 
 function animate() {
 
     requestAnimationFrame(animate);
 
-    const delta = Math.min(clock.getDelta(),0.05);
+    const delta=Math.min(clock.getDelta(),0.05);
 
-    let forward = 0;
-    let sideways = 0;
+    let forward=0;
+    let sideways=0;
 
-    if(keys["w"] || keys["arrowup"] || movement.forward) forward++;
-    if(keys["s"] || keys["arrowdown"] || movement.backward) forward--;
-    if(keys["a"] || keys["arrowleft"] || movement.left) sideways--;
-    if(keys["d"] || keys["arrowright"] || movement.right) sideways++;
+    if(keys["w"] || keys["arrowup"] || movement.forward) forward+=1;
+    if(keys["s"] || keys["arrowdown"] || movement.backward) forward-=1;
 
-    const length = Math.sqrt(forward*forward+sideways*sideways);
+    if(keys["a"] || keys["arrowleft"] || movement.left) sideways-=1;
+    if(keys["d"] || keys["arrowright"] || movement.right) sideways+=1;
+
+    const length=Math.hypot(forward,sideways);
 
     if(length>0) {
 
         forward/=length;
         sideways/=length;
 
-        const dx = (
-            Math.sin(yaw)*forward+
-            Math.cos(yaw)*sideways
+        // Horizontal camera direction
+        const directionX=-Math.sin(yaw);
+        const directionZ=-Math.cos(yaw);
+
+        // Horizontal right direction
+        const rightX=Math.cos(yaw);
+        const rightZ=-Math.sin(yaw);
+
+        const dx=(
+            directionX*forward+
+            rightX*sideways
         )*SPEED*delta;
 
-        const dz = (
-            -Math.cos(yaw)*forward+
-            Math.sin(yaw)*sideways
+        const dz=(
+            directionZ*forward+
+            rightZ*sideways
         )*SPEED*delta;
 
         movePlayer(dx,dz);
-
     }
 
-    camera.position.y = 1.7;
+    camera.position.y=1.7;
 
-    camera.rotation.order = "YXZ";
-    camera.rotation.y = yaw;
-    camera.rotation.x = pitch;
+    // Yaw and pitch are independent of movement
+    camera.rotation.order="YXZ";
+    camera.rotation.set(pitch,yaw,0);
 
     renderer.render(scene,camera);
-
 }
 
 animate();
@@ -837,9 +787,9 @@ animate();
 // RESIZE
 // =====================================
 
-window.addEventListener("resize",() => {
+window.addEventListener("resize",()=> {
 
-    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.aspect=window.innerWidth/window.innerHeight;
 
     camera.updateProjectionMatrix();
 
@@ -850,3 +800,4 @@ window.addEventListener("resize",() => {
 </script>
 </body>
 </html>
+
