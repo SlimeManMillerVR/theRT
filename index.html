@@ -929,17 +929,49 @@ showAnnouncement("JUMP!",1000);
 }
 
 function finishStairJump(){
-stairJumping=false;
-if(oldStationGroup){
-oldStationGroup.visible=false;
-}
-buildSnowCity();
-gameMode="city";
-camera.position.set(0,7.9,-31);
-yaw=0;
-pitch=0;
-cityStartTime=performance.now();
-showAnnouncement("THE FROZEN CITY",3500);
+
+    if(gameMode!=="oldStation")return;
+
+    stairJumping=false;
+
+    // Hide the old station
+    if(oldStationGroup){
+        oldStationGroup.visible=false;
+    }
+
+    // Switch to the snowy city
+    gameMode="city";
+
+    // Create the city map
+    buildSnowCity();
+
+    // Make sure the city is visible
+    if(cityGroup){
+        cityGroup.visible=true;
+    }
+
+    // Change the environment to snowy weather
+    scene.background=new THREE.Color(0xb8c8d5);
+    scene.fog=new THREE.Fog(0xb8c8d5,90,260);
+
+    // Move player to the city spawn
+    camera.position.set(0,7.9,-31);
+
+    yaw=0;
+    pitch=0;
+
+    camera.rotation.order="YXZ";
+    camera.rotation.set(0,0,0);
+
+    // Reset zombie and punch systems
+    punchCooldown=0;
+    punchTime=0;
+
+    cityStartTime=performance.now();
+
+    actionHint.style.display="none";
+
+    showAnnouncement("THE FROZEN CITY",3500);
 }
 
 // =====================================
